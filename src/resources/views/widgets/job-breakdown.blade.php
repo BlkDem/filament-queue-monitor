@@ -17,7 +17,7 @@
     :attributes="
         (new ComponentAttributeBag)
             ->merge([
-                'wire:poll.' . $pollingInterval => $pollingInterval ? true : null,
+                'wire:poll.' . $pollingInterval => $pollingInterval ? '' : null,
             ], escape: false)
     "
 >

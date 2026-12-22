@@ -74,6 +74,29 @@ class WidgetRenderingTest extends TestCase
         Livewire::test($widget)->assertOk();
     }
 
+    /**
+     * wire:poll.<n>s must render without a value. Given true, Laravel 10
+     * printed wire:poll.10s="wire:poll.10s", Livewire took the value for a
+     * method to call, and the polling widgets never refreshed.
+     *
+     * @dataProvider pollingWidgets
+     */
+    public function test_polling_attribute_has_no_value(string $widget): void
+    {
+        $html = Livewire::test($widget)->html();
+
+        $this->assertMatchesRegularExpression('/wire:poll\.\d+s/', $html);
+        $this->assertStringNotContainsString('="wire:poll', $html);
+    }
+
+    public static function pollingWidgets(): array
+    {
+        return [
+            'activity' => [QueueActivityWidget::class],
+            'job breakdown' => [JobBreakdownWidget::class],
+        ];
+    }
+
     public static function widgets(): array
     {
         return [

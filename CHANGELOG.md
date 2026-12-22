@@ -5,6 +5,22 @@ see [RELEASING.md](RELEASING.md).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+### Changed
+
+- The widgets no longer appear on the panel's main dashboard. The plugin
+  registered them with `->widgets()`, which shows them to everyone who opens
+  the panel; they are now registered as Livewire components only, for the
+  monitor's own dashboard. `FilamentQueueMonitorPlugin::make()->dashboardWidgets()`
+  restores the old behaviour.
+
+### Fixed
+
+- On Laravel 10 the activity and job breakdown widgets never refreshed: their
+  polling attribute rendered as `wire:poll.10s="wire:poll.10s"`, which
+  Livewire took for a method name and failed to evaluate on every poll.
+
 ## [0.2.1] - 2026-12-22
 
 ### Fixed
@@ -149,7 +165,8 @@ see [RELEASING.md](RELEASING.md).
 - Updating this library does not update the application's framework lock file.
   Resolve security updates in the consuming application as well.
 
-[Unreleased]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.1.0...v0.1.1

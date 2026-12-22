@@ -64,3 +64,24 @@ it('adds no group when navigation is turned off', function () {
 
     expect($panel->getNavigationGroups())->toBe(['System']);
 });
+
+it('keeps its widgets off the panel dashboard unless asked', function () {
+    $panel = adminPanel()->plugin(FilamentQueueMonitorPlugin::make());
+
+    $widgets = array_map(fn ($widget) => is_string($widget) ? $widget : $widget->widget, $panel->getWidgets());
+
+    expect($widgets)->not->toContain(\BlkDem\FilamentQueueMonitor\Filament\Widgets\QueueStatsOverviewWidget::class)
+        // Registered for Livewire all the same, or the monitor's own dashboard
+        // could not render them. The panel keeps no public getter for it.
+        ->and(array_values((fn () => $this->livewireComponents)->call($panel)))
+        ->toContain(\BlkDem\FilamentQueueMonitor\Filament\Widgets\QueueStatsOverviewWidget::class)
+        ->toContain(\BlkDem\FilamentQueueMonitor\Filament\Widgets\JobBreakdownWidget::class);
+});
+
+it('puts its widgets on the panel dashboard when asked', function () {
+    $panel = adminPanel()->plugin(FilamentQueueMonitorPlugin::make()->dashboardWidgets());
+
+    $widgets = array_map(fn ($widget) => is_string($widget) ? $widget : $widget->widget, $panel->getWidgets());
+
+    expect($widgets)->toContain(\BlkDem\FilamentQueueMonitor\Filament\Widgets\QueueStatsOverviewWidget::class);
+});

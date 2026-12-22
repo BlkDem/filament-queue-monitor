@@ -36,6 +36,13 @@ $panel
     ]);
 ```
 
+The widgets appear on the monitor's own dashboard only. To show them on the
+panel's main dashboard as well:
+
+```php
+FilamentQueueMonitorPlugin::make()->dashboardWidgets()
+```
+
 ## Configuration
 
 The published configuration is available at `config/filament-queue-monitor.php`.

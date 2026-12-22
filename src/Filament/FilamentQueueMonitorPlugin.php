@@ -25,6 +25,18 @@ use BlkDem\FilamentQueueMonitor\Support\Trans;
 
 class FilamentQueueMonitorPlugin implements Plugin
 {
+    /**
+     * @var list<class-string>
+     */
+    protected const WIDGETS = [
+        QueueStatsOverviewWidget::class,
+        QueueCountersWidget::class,
+        QueueActivityWidget::class,
+        JobBreakdownWidget::class,
+    ];
+
+    protected bool $dashboardWidgets = false;
+
     public function getId(): string
     {
         return 'filamentQueueMonitor';
@@ -46,13 +58,25 @@ class FilamentQueueMonitorPlugin implements Plugin
             ViewFailedJob::class,
         ]);
 
-        $panel->widgets([
-            QueueStatsOverviewWidget::class,
-            QueueCountersWidget::class,
-            QueueActivityWidget::class,
-            JobBreakdownWidget::class,
-        ]);
+        // The monitor's own dashboard renders these, and Livewire has to know
+        // them for that. Registering them with ->widgets() also put them on
+        // the panel's main dashboard, in front of everyone who opens the panel,
+        // so they are registered as components only unless asked for.
+        $panel->livewireComponents(self::WIDGETS);
 
+        if ($this->dashboardWidgets) {
+            $panel->widgets(self::WIDGETS);
+        }
+    }
+
+    /**
+     * Also show the monitor's widgets on the panel's main dashboard.
+     */
+    public function dashboardWidgets(bool $condition = true): static
+    {
+        $this->dashboardWidgets = $condition;
+
+        return $this;
     }
 
     /**
