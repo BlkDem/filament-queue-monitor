@@ -5,6 +5,8 @@ see [RELEASING.md](RELEASING.md).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-22
+
 ### Fixed
 
 - On Filament 3 every monitor page lost its layout: the heading came out as
@@ -147,7 +149,8 @@ see [RELEASING.md](RELEASING.md).
 - Updating this library does not update the application's framework lock file.
   Resolve security updates in the consuming application as well.
 
-[Unreleased]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/BlkDem/filament-queue-monitor/releases/tag/v0.1.0
