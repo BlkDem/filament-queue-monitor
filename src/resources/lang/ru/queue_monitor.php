@@ -33,6 +33,7 @@ return [
         'description' => [
             'queues_breakdown' => 'Всего очередей: :total, неактивных: :inactive',
             'processing_count' => ':count в обработке',
+            'oldest_wait' => 'Самое старое ждёт :wait',
             'awaiting_processing' => 'Ожидают обработки',
             'currently_working' => 'Сейчас обрабатываются',
             'scheduled_later' => 'Запланированы позже',
@@ -57,6 +58,7 @@ return [
             'failed' => 'Неудачные',
             'total' => 'Всего',
             'last_activity' => 'Последняя активность',
+            'oldest_wait' => 'Ждёт самое старое',
         ],
     ],
 
@@ -66,6 +68,7 @@ return [
         'section_statistics' => 'Статистика',
         'section_details' => 'Детали',
         'last_activity' => 'Последняя активность',
+        'oldest_wait' => 'Самое старое готовое задание ждёт',
         'view_jobs' => 'Посмотреть задания очереди',
         'not_available' => 'Н/Д',
     ],
@@ -185,6 +188,33 @@ return [
         'processing' => 'В обработке',
         'unknown' => 'Неизвестно',
         'delayed' => 'Отложено',
+    ],
+
+    'alerts' => [
+        'lines' => [
+            'wait' => 'Очередь :queue: самое старое задание ждёт :wait (порог :threshold).',
+            'backlog' => 'Очередь :queue: в ожидании :count (порог :threshold).',
+            'stuck' => 'Зависших заданий: :count (в обработке дольше :hours ч).',
+            'failed' => 'Новых неудачных заданий: :count.',
+            'failed_job' => ':job — :count',
+        ],
+        'resolved_lines' => [
+            'queue' => 'Очередь :queue снова в норме.',
+            'stuck' => 'Зависших заданий больше нет.',
+        ],
+        'mail' => [
+            'subject' => 'Монитор очередей, :app: найдены проблемы (:count)',
+            'subject_resolved' => 'Монитор очередей, :app: проблемы устранены',
+            'greeting' => 'Проблемы с очередями',
+            'greeting_resolved' => 'Проблемы с очередями устранены',
+            'action' => 'Открыть монитор очередей',
+        ],
+    ],
+
+    'wait' => [
+        'seconds' => ':seconds с',
+        'minutes' => ':minutes мин',
+        'hours' => ':hours ч :minutes мин',
     ],
 
     'delayed' => [

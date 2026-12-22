@@ -29,6 +29,7 @@ class FilamentQueueMonitorServiceProvider extends ServiceProvider
         $this->commands([
             Console\InstallCommand::class,
             Console\PruneCommand::class,
+            Console\CheckCommand::class,
         ]);
     }
 
@@ -46,6 +47,7 @@ class FilamentQueueMonitorServiceProvider extends ServiceProvider
 
         $this->registerViewComponents();
         $this->registerPruneSchedule();
+        $this->registerAlertSchedule();
 
         if (config('filament-queue-monitor.enabled', true)) {
             $this->loadMigrationsFrom(__DIR__ . '/Database/Migrations');
@@ -97,6 +99,33 @@ class FilamentQueueMonitorServiceProvider extends ServiceProvider
                 ->daily()
                 ->withoutOverlapping();
         });
+    }
+
+    /**
+     * Alerts are off until asked for: a check every minute that mails
+     * someone is not something to start doing on install.
+     */
+    protected function registerAlertSchedule(): void
+    {
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            if (! $this->switchedOn(config('filament-queue-monitor.alerts.enabled', false))
+                || ! $this->switchedOn(config('filament-queue-monitor.alerts.schedule', true))) {
+                return;
+            }
+
+            $schedule->command('queue-monitor:check')
+                ->everyMinute()
+                ->withoutOverlapping(10);
+        });
+    }
+
+    protected function switchedOn(mixed $value): bool
+    {
+        if (is_string($value)) {
+            return ! in_array(strtolower(trim($value)), ['0', 'false', 'no', 'off', ''], true);
+        }
+
+        return (bool) $value;
     }
 
     protected function registerManager(): void

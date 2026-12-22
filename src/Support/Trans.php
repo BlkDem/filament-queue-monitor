@@ -62,6 +62,34 @@ class Trans
         ]);
     }
 
+    /**
+     * A wait shown to the minute once it is long enough for seconds to stop
+     * mattering, which is the point at which anyone is looking at it.
+     */
+    public static function waitFor(?int $seconds): string
+    {
+        if ($seconds === null) {
+            return static::get('common.empty_value');
+        }
+
+        $seconds = max(0, $seconds);
+
+        if ($seconds < 60) {
+            return static::get('wait.seconds', ['seconds' => $seconds]);
+        }
+
+        $minutes = intdiv($seconds, 60);
+
+        if ($minutes < 60) {
+            return static::get('wait.minutes', ['minutes' => $minutes]);
+        }
+
+        return static::get('wait.hours', [
+            'hours' => intdiv($minutes, 60),
+            'minutes' => $minutes % 60,
+        ]);
+    }
+
     protected static function key(string $key): string
     {
         return static::NAMESPACE.'::'.static::GROUP.'.'.$key;

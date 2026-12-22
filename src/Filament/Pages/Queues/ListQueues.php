@@ -55,6 +55,8 @@ class ListQueues extends BaseQueueTablePage
                 'failed' => $info->failed,
                 'total' => $info->pending + $info->processing + $info->delayed,
                 'lastActivityAt' => $info->lastActivityAt?->toDateTimeString(),
+                // Seconds, so the column sorts by how long rather than by when.
+                'oldestWait' => $info->oldestPendingWaitSeconds(),
             ];
         }, $queues);
     }
@@ -87,6 +89,11 @@ class ListQueues extends BaseQueueTablePage
                     ->color('danger'),
                 TextColumn::make('total')
                     ->label(Trans::get('queues.columns.total'))
+                    ->sortable(),
+                TextColumn::make('oldestWait')
+                    ->label(Trans::get('queues.columns.oldest_wait'))
+                    ->formatStateUsing(fn ($state): string => Trans::waitFor(is_numeric($state) ? (int) $state : null))
+                    ->placeholder(Trans::get('common.empty_value'))
                     ->sortable(),
                 TextColumn::make('lastActivityAt')
                     ->label(Trans::get('queues.columns.last_activity'))

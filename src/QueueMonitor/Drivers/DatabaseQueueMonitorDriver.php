@@ -99,12 +99,25 @@ class DatabaseQueueMonitorDriver implements QueueMonitorDriver
 
         $failed = $this->countFailedJobsForQueue($queue);
 
+        // available_at rather than created_at: a released or delayed job is
+        // only waiting from the moment it could have run.
+        $oldestAvailableAt = $pending > 0
+            ? $this->database->table($this->table)
+                ->where('queue', $queue)
+                ->whereNull('reserved_at')
+                ->where('available_at', '<=', now()->timestamp)
+                ->min('available_at')
+            : null;
+
         return new QueueStats(
             pending: $pending,
             processing: $reserved,
             delayed: $delayed,
             failed: $failed,
             total: $pending + $delayed + $reserved,
+            oldestPendingAt: is_numeric($oldestAvailableAt)
+                ? Carbon::createFromTimestamp((int) $oldestAvailableAt)
+                : null,
         );
     }
 
@@ -140,6 +153,7 @@ class DatabaseQueueMonitorDriver implements QueueMonitorDriver
             failed: $stats->failed,
             total: $stats->total,
             lastActivityAt: $lastActivityAt,
+            oldestPendingAt: $stats->oldestPendingAt,
         );
     }
 

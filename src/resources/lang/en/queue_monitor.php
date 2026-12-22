@@ -33,6 +33,7 @@ return [
         'description' => [
             'queues_breakdown' => 'Total queues: :total, idle: :inactive',
             'processing_count' => ':count processing',
+            'oldest_wait' => 'Oldest has waited :wait',
             'awaiting_processing' => 'Awaiting processing',
             'currently_working' => 'Currently being worked on',
             'scheduled_later' => 'Scheduled for later',
@@ -57,6 +58,7 @@ return [
             'failed' => 'Failed',
             'total' => 'Total',
             'last_activity' => 'Last Activity',
+            'oldest_wait' => 'Oldest waiting',
         ],
     ],
 
@@ -66,6 +68,7 @@ return [
         'section_statistics' => 'Statistics',
         'section_details' => 'Details',
         'last_activity' => 'Last Activity',
+        'oldest_wait' => 'Oldest ready job waiting',
         'view_jobs' => 'View Queued Jobs',
         'not_available' => 'N/A',
     ],
@@ -185,6 +188,33 @@ return [
         'processing' => 'Processing',
         'unknown' => 'Unknown',
         'delayed' => 'Delayed',
+    ],
+
+    'alerts' => [
+        'lines' => [
+            'wait' => 'Queue :queue: the oldest job has waited :wait (limit :threshold).',
+            'backlog' => 'Queue :queue: :count jobs are waiting (limit :threshold).',
+            'stuck' => ':count jobs have been processing for more than :hours h.',
+            'failed' => 'New failed jobs: :count.',
+            'failed_job' => ':job — :count',
+        ],
+        'resolved_lines' => [
+            'queue' => 'Queue :queue is back to normal.',
+            'stuck' => 'No jobs are stuck any more.',
+        ],
+        'mail' => [
+            'subject' => 'Queue monitor, :app: problems found (:count)',
+            'subject_resolved' => 'Queue monitor, :app: problems resolved',
+            'greeting' => 'Queue problems',
+            'greeting_resolved' => 'Queue problems resolved',
+            'action' => 'Open the queue monitor',
+        ],
+    ],
+
+    'wait' => [
+        'seconds' => ':seconds s',
+        'minutes' => ':minutes min',
+        'hours' => ':hours h :minutes min',
     ],
 
     'delayed' => [

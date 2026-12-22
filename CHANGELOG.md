@@ -5,6 +5,27 @@ see [RELEASING.md](RELEASING.md).
 
 ## [Unreleased]
 
+### Added
+
+- Alerts: `queue-monitor:check`, scheduled every minute when
+  `QUEUE_MONITOR_ALERTS_ENABLED=true`, mails when a queue's oldest ready job
+  has waited past its limit, a queue holds more ready jobs than its limit,
+  jobs are stuck, or jobs failed since the last check. Limits can be set per
+  queue. A persisting problem is announced again after a cooldown, and its end
+  is announced too. `QueueAlertsRaised` and `QueueAlertsResolved` events are
+  fired for other channels.
+- How long the oldest ready job has waited, per queue: on the queues list, the
+  queue page, and the dashboard's pending card. `QueueStats` and `QueueInfo`
+  gain `oldestPendingAt` and `oldestPendingWaitSeconds()`.
+- `QUEUE_MONITOR_COMPLETED_JOBS_EXCEPT` leaves job classes out of the per-run
+  records, and `QUEUE_MONITOR_COMPLETED_JOBS_ENABLED=false` turns them off;
+  the per-minute metrics still count every job.
+
+### Changed
+
+- Pruning deletes in chunks of `QUEUE_MONITOR_PRUNE_CHUNK_SIZE` rows (5000)
+  instead of one statement.
+
 ## [0.1.1] - 2026-10-22
 
 ### Fixed

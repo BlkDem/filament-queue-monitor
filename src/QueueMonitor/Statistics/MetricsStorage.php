@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Schema;
 
 class MetricsStorage
 {
+    use PrunesInChunks;
+
     protected string $table;
 
     protected ?bool $cachedTableExists = null;
@@ -225,9 +227,7 @@ class MetricsStorage
 
         $cutoff = now()->subDays($retentionDays)->startOfDay()->format('Y-m-d H:i:s');
 
-        return DB::table($this->table)
-            ->where('period', '<', $cutoff)
-            ->delete();
+        return $this->deleteInChunks(fn () => DB::table($this->table)->where('period', '<', $cutoff));
     }
 
     protected function applyPeriodFilter($query, string $period): void

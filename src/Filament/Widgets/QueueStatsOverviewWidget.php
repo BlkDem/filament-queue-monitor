@@ -76,8 +76,15 @@ class QueueStatsOverviewWidget extends BaseWidget
         ];
 
         $activeQueuesCount = 0;
+        $longestWait = null;
 
         foreach ($driverQueues as $queueInfo) {
+            $wait = $queueInfo->oldestPendingWaitSeconds();
+
+            if ($wait !== null && ($longestWait === null || $wait > $longestWait)) {
+                $longestWait = $wait;
+            }
+
             $allStats['queues']++;
             $allStats['pending'] += $queueInfo->pending;
             $allStats['processing'] += $queueInfo->processing;
@@ -108,8 +115,13 @@ class QueueStatsOverviewWidget extends BaseWidget
                 ->icon('heroicon-o-queue-list')
                 ->color($activeQueuesCount > 0 ? 'gray' : 'success')
                 ->url(ListQueues::getUrl()),
+            // The wait says more than the processing count, which has a card
+            // of its own: a pending count that is not moving looks the same
+            // as a busy one until it is read as time.
             Stat::make(Trans::get('stats.pending'), $allStats['pending'])
-                ->description(Trans::get('stats.description.processing_count', ['count' => $allStats['processing']]))
+                ->description($longestWait !== null
+                    ? Trans::get('stats.description.oldest_wait', ['wait' => Trans::waitFor($longestWait)])
+                    : Trans::get('stats.description.processing_count', ['count' => $allStats['processing']]))
                 ->icon('heroicon-o-clock')
                 ->color($allStats['pending'] > 0 ? 'warning' : 'success')
                 ->url(ListJobs::getUrl()),

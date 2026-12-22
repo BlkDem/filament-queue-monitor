@@ -105,7 +105,32 @@ class RedisQueueMonitorDriver implements QueueMonitorDriver
             delayed: $delayed,
             failed: $this->countFailedJobsForQueue($queue),
             total: $pending + $processing + $delayed,
+            oldestPendingAt: $pending > 0 ? $this->oldestPendingAt($redis, $queueKey) : null,
         );
+    }
+
+    /**
+     * Laravel pushes to the tail and pops from the head, so the head is the
+     * job that has waited longest. A redis list keeps no timestamps of its
+     * own: this is the payload's createdAt (Laravel 11+), the push time. A
+     * job migrated from the delayed set has waited less than that, and on
+     * Laravel 10 payloads carry no time at all, so the answer is null there.
+     */
+    protected function oldestPendingAt(mixed $redis, string $queueKey): ?Carbon
+    {
+        try {
+            $payload = $redis->lindex($queueKey, 0);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        if (! is_string($payload) || $payload === '') {
+            return null;
+        }
+
+        $data = $this->safeJsonDecode($payload);
+
+        return $this->timestampToCarbon($data['createdAt'] ?? $data['pushedAt'] ?? null);
     }
 
     public function pendingJobs(string $queue, ?int $limit = null): array
@@ -209,6 +234,7 @@ class RedisQueueMonitorDriver implements QueueMonitorDriver
             failed: $stats->failed,
             total: $stats->total,
             lastActivityAt: $lastActivityAt,
+            oldestPendingAt: $stats->oldestPendingAt,
         );
     }
 

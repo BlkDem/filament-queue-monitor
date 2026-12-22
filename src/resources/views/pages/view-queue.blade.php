@@ -53,6 +53,12 @@
         >
             <dl style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 0;">
                 <div>
+                    <dt style="font-size: 12px; font-weight: 500; opacity: 0.7;">{{ Trans::get('queue_details.oldest_wait') }}</dt>
+                    <dd style="margin: 3px 0 0; font-size: 13px; overflow-wrap: anywhere;">
+                        {{ Trans::waitFor($queueInfo?->oldestPendingWaitSeconds()) }}
+                    </dd>
+                </div>
+                <div>
                     <dt style="font-size: 12px; font-weight: 500; opacity: 0.7;">{{ Trans::get('queue_details.last_activity') }}</dt>
                     <dd style="margin: 3px 0 0; font-size: 13px; overflow-wrap: anywhere;">
                         {{ isset($queueInfo->lastActivityAt) ? $queueInfo->lastActivityAt->format('Y-m-d H:i:s') : Trans::get('queue_details.not_available') }}

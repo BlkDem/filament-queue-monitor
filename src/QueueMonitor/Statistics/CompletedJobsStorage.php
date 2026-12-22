@@ -5,6 +5,7 @@ namespace BlkDem\FilamentQueueMonitor\QueueMonitor\Statistics;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /**
  * Per-run record of a job that completed.
@@ -15,6 +16,8 @@ use Illuminate\Support\Facades\Schema;
  */
 class CompletedJobsStorage
 {
+    use PrunesInChunks;
+
     protected string $table;
 
     protected ?bool $cachedTableExists = null;
@@ -59,6 +62,55 @@ class CompletedJobsStorage
         return (bool) $enabled;
     }
 
+    /**
+     * Whether a completed run of this job class gets a row of its own. The
+     * aggregate metrics do not go through here and count every job.
+     */
+    public function recordsJob(string $job): bool
+    {
+        $enabled = config('filament-queue-monitor.metrics.record_completed_jobs', true);
+
+        if (is_string($enabled) && in_array(strtolower($enabled), ['0', 'false', 'no', 'off'], true)) {
+            return false;
+        }
+
+        if (! $enabled) {
+            return false;
+        }
+
+        foreach ($this->exceptPatterns() as $pattern) {
+            if (Str::is($pattern, $job) || Str::is($pattern, class_basename($job))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function exceptPatterns(): array
+    {
+        $except = config('filament-queue-monitor.metrics.completed_jobs_except', []);
+
+        if (is_string($except)) {
+            $except = explode(',', $except);
+        }
+
+        $patterns = [];
+
+        foreach ((array) $except as $pattern) {
+            if (is_string($pattern) && trim($pattern) !== '') {
+                // A leading backslash is how a class name is often written,
+                // and never how the worker reports one.
+                $patterns[] = ltrim(trim($pattern), '\\');
+            }
+        }
+
+        return $patterns;
+    }
+
     public function tableExists(): bool
     {
         // These are singletons, so in a queue worker the answer lives as long
@@ -87,7 +139,7 @@ class CompletedJobsStorage
         ?Carbon $finishedAt = null,
         ?string $payload = null,
     ): void {
-        if (! $this->isEnabled() || ! $this->tableExists()) {
+        if (! $this->isEnabled() || ! $this->recordsJob($job) || ! $this->tableExists()) {
             return;
         }
 
@@ -118,8 +170,8 @@ class CompletedJobsStorage
             return 0;
         }
 
-        return DB::table($this->table)
-            ->where('finished_at', '<', now()->subDays($retentionDays))
-            ->delete();
+        $cutoff = now()->subDays($retentionDays);
+
+        return $this->deleteInChunks(fn () => DB::table($this->table)->where('finished_at', '<', $cutoff));
     }
 }

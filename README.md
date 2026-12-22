@@ -105,10 +105,25 @@ return [
 | `QUEUE_MONITOR_METRICS_RETENTION_DAYS` | `30` | Days to retain metrics and completed job records |
 | `QUEUE_MONITOR_AUTO_PRUNE` | `true` | Run `queue-monitor:prune` daily. Set to `false` if you schedule it yourself. |
 | `QUEUE_MONITOR_STORE_PAYLOAD` | `false` | Also keep the full job payload on each completed run. A payload holds the serialized command, so anything a job carries (tokens, personal data) is copied into the table and shown in the panel. Each one is roughly 5 KB. Run records are kept either way. |
+| `QUEUE_MONITOR_COMPLETED_JOBS_ENABLED` | `true` | Keep a row per completed run for the completed runs pages. The per-minute metrics are kept either way. |
+| `QUEUE_MONITOR_COMPLETED_JOBS_EXCEPT` | — | Job classes left out of the completed runs: comma-separated class names, short names or wildcards (`App\Jobs\SyncStock,*Aggregates*`). |
+| `QUEUE_MONITOR_PRUNE_CHUNK_SIZE` | `5000` | Rows deleted per statement when pruning |
 | `QUEUE_MONITOR_METRICS_REFRESH_INTERVAL` | `30` | Metrics chart refresh interval in seconds |
 | `QUEUE_MONITOR_FAILED_JOBS_TABLE` | `failed_jobs` | Unused. Failed jobs are read through Laravel's failer, see [Which storage backs each number](#which-storage-backs-each-number) |
 | `QUEUE_MONITOR_FAILED_JOBS_DATABASE` | `null` | Unused, same as above |
 | `QUEUE_MONITOR_STUCK_JOBS_THRESHOLD_HOURS` | `12` | Hours after which a reserved job is considered stuck |
+| `QUEUE_MONITOR_ALERTS_ENABLED` | `false` | Check the queues every minute and report problems, see [Alerts](#alerts) |
+| `QUEUE_MONITOR_ALERTS_SCHEDULE` | `true` | Schedule `queue-monitor:check` every minute while alerts are enabled. Turn off to schedule it yourself. |
+| `QUEUE_MONITOR_ALERTS_MAIL_TO` | — | Comma-separated addresses for the alert mail. Empty sends no mail; the events still fire. |
+| `QUEUE_MONITOR_ALERTS_COOLDOWN_MINUTES` | `30` | A problem that persists is announced again after this long |
+| `QUEUE_MONITOR_ALERTS_NOTIFY_RESOLVED` | `true` | Also mail when announced problems are over |
+| `QUEUE_MONITOR_ALERTS_MAX_WAIT_MINUTES` | `10` | How long the oldest ready job may wait for a worker. Empty or `0` is no limit. |
+| `QUEUE_MONITOR_ALERTS_MAX_PENDING` | — | How many ready jobs a queue may hold. Empty or `0` is no limit. |
+| `QUEUE_MONITOR_ALERTS_QUEUES` | — | Per-queue wait limits in minutes: `emails=5,reports=60`; `0` turns the limit off for a queue |
+| `QUEUE_MONITOR_ALERTS_FAILED_JOBS` | `true` | Report jobs that failed since the last check |
+| `QUEUE_MONITOR_ALERTS_STUCK_JOBS` | `true` | Report jobs held longer than `QUEUE_MONITOR_STUCK_JOBS_THRESHOLD_HOURS` |
+| `QUEUE_MONITOR_ALERTS_CACHE_STORE` | — | Cache store that remembers what was announced. Empty is the default store. |
+| `QUEUE_MONITOR_ALERTS_URL` | — | Link in the alert mail. Empty uses the monitor dashboard's URL. |
 | `QUEUE_MONITOR_REDIS_CONNECTION` | `null` | Redis connection to read. Empty uses the `connection` of the monitored queue connection, as the queue itself does. |
 | `QUEUE_MONITOR_REDIS_QUEUES` | `[]` | Comma-separated allowlist of Redis queue names (empty = auto-discover) |
 
@@ -162,7 +177,9 @@ Real-time overview with:
 - **Auto-refresh**: Configurable interval (default 10s)
 
 ### Queues (`/queue-monitor/queues`)
-List all queues with stats (Pending, Processing, Delayed, Failed, Total) and Last Activity. Click a queue for details.
+List all queues with stats (Pending, Processing, Delayed, Failed, Total), how long the oldest ready job has waited, and Last Activity. Click a queue for details.
+
+The wait is the one number that shows a stopped worker: a pending count grows just as much under a burst of work, but a wait that keeps rising means nothing is taking jobs. On the database driver it is counted from the job's `available_at`, so a delayed or released job waits only from when it could have run. Redis lists keep no timestamps, so there it is the payload's `createdAt` (Laravel 11+) of the job at the head of the list; Laravel 10 payloads carry no time and the wait is shown as unknown.
 
 ### Queue Details (`/queue-monitor/queues/{queue}`)
 - Statistics table (Pending, Processing, Delayed, Failed) with descriptions
@@ -205,6 +222,64 @@ Columns: Job (clickable → detail page), Queue (badge), Payload, Exception, Fai
 - Payload: formatted JSON
 - Exception: collapsible full error message
 
+## Alerts
+
+The monitor can tell you when a queue stops moving instead of waiting for
+someone to open the dashboard. Alerts are off until enabled:
+
+```dotenv
+QUEUE_MONITOR_ALERTS_ENABLED=true
+QUEUE_MONITOR_ALERTS_MAIL_TO=ops@example.com,lead@example.com
+QUEUE_MONITOR_ALERTS_MAX_WAIT_MINUTES=10
+QUEUE_MONITOR_ALERTS_QUEUES=emails=5,reports=60
+```
+
+`queue-monitor:check` then runs every minute and reports:
+
+- a queue whose oldest ready job has waited longer than its limit, which is
+  how a stopped worker shows;
+- a queue holding more ready jobs than its limit, when one is set;
+- jobs held by a worker longer than the stuck-job threshold;
+- jobs that failed since the last check, counted per job class.
+
+A problem is announced once and again every `cooldown_minutes` while it
+lasts; failures held back by the cooldown go into the next mail. When an
+announced problem is over, a second mail says so.
+
+The mail is sent straight away rather than queued, since the queues are what
+it reports on. If it cannot be sent, the error is reported and the next check
+tries again. What was already announced is kept in the cache.
+
+Per-queue limits can also be set in the published config, backlog included:
+
+```php
+'alerts' => [
+    'queues' => [
+        'emails' => ['max_wait_minutes' => 5, 'max_pending' => 200],
+        'reports' => ['max_wait_minutes' => 60],
+    ],
+],
+```
+
+### Other channels
+
+Every announcement also fires an event, mail address or not:
+
+```php
+use BlkDem\FilamentQueueMonitor\QueueMonitor\Events\QueueAlertsRaised;
+use BlkDem\FilamentQueueMonitor\QueueMonitor\Events\QueueAlertsResolved;
+
+Event::listen(QueueAlertsRaised::class, function (QueueAlertsRaised $event) {
+    foreach ($event->alerts as $alert) {
+        // $alert->type, $alert->queue, $alert->value, $alert->threshold,
+        // $alert->jobs, $alert->describe()
+    }
+});
+```
+
+A listener that is itself queued would wait in the queue it reports on, so
+keep it synchronous.
+
 ## Commands
 
 ```bash
@@ -213,11 +288,16 @@ php artisan queue-monitor:install
 
 # Prune old metrics (older than retention_days)
 php artisan queue-monitor:prune
+
+# Check the queues against the alert limits and report problems
+php artisan queue-monitor:check
 ```
 
 ## Maintenance
 
-The `queue-monitor:prune` command deletes metrics and completed job records older than the configured `retention_days`. The completed jobs table keeps a full job payload per run, so it only grows until something prunes it.
+The `queue-monitor:prune` command deletes metrics and completed job records older than the configured `retention_days`, `QUEUE_MONITOR_PRUNE_CHUNK_SIZE` rows at a time so a large table is not locked for the length of one delete. The completed jobs table keeps a row per run, so it only grows until something prunes it.
+
+At high volume, a row per run adds up: a hundred thousand jobs a day is three million rows a month. Leave the busiest job classes out with `QUEUE_MONITOR_COMPLETED_JOBS_EXCEPT`, or turn the per-run rows off with `QUEUE_MONITOR_COMPLETED_JOBS_ENABLED=false`. The per-minute metrics behind the dashboard and the completed jobs list still count every job.
 
 The package schedules this command daily for you. If you would rather schedule it yourself, turn the automatic one off first, or it runs twice:
 
