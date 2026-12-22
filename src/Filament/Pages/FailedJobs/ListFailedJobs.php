@@ -109,9 +109,10 @@ class ListFailedJobs extends BaseQueueTablePage
                     ->url(fn ($record): ?string => ViewFailedJob::getUrl(['id' => (string) $record->id]))
                     ->formatStateUsing(fn (string $state) => Str::afterLast($state, '\\'))
                     ->tooltip(fn ($record): string => (string) $record->job)
+                    // On the database-uuids failer the id is the uuid: show it once.
                     ->description(fn ($record): string => '#'.$record->id
-                        .(filled($record->uuid) ? ' · '.$record->uuid : ''))
-                    ->extraAttributes(['style' => 'min-width: 24rem;'])
+                        .(filled($record->uuid) && (string) $record->uuid !== (string) $record->id ? ' · '.$record->uuid : ''))
+                    ->extraAttributes(['style' => 'min-width: 16rem;'])
                     ->wrap()
                     ->searchable()
                     ->sortable(),
@@ -119,17 +120,26 @@ class ListFailedJobs extends BaseQueueTablePage
                     ->label(Trans::get('common.queue'))
                     ->badge()
                     ->sortable(),
+                // The error is what a failed job is looked at for, so it comes
+                // before the payload, as its first line: a raw payload took the
+                // width and pushed the error and the time off the screen. Both
+                // are shown in full on the job's own page.
+                TextColumn::make('exception')
+                    ->label(Trans::get('failed_jobs.exception'))
+                    // "Class: message in /path/File.php:123" — the path is in the
+                    // tooltip and on the job's page; here it only pushed the time out.
+                    ->formatStateUsing(fn (?string $state): string => (string) preg_replace('/ in \/\S+:\d+$/', '', Str::of((string) $state)->before("\n")->trim()->toString()))
+                    ->tooltip(fn ($record): string => Str::limit(Str::of((string) $record->exception)->before("\n")->toString(), 1000))
+                    ->searchable()
+                    ->wrap()
+                    ->limit(160),
                 TextColumn::make('payload')
                     ->label(Trans::get('failed_jobs.payload'))
                     ->wrap()
                     ->limit(100)
                     ->placeholder(Trans::get('common.empty_value'))
-                    ->copyable(),
-                TextColumn::make('exception')
-                    ->label(Trans::get('failed_jobs.exception'))
-                    ->searchable()
-                    ->wrap()
-                    ->limit(100),
+                    ->copyable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('failedAt')
                     ->label(Trans::get('failed_jobs.failed_at'))
                     ->dateTime()

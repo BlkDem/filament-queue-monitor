@@ -129,10 +129,11 @@ it('renders every page through the shared shell', function () {
 
     $shell = $markup(__DIR__ . '/../../src/resources/views/pages/partials/page-shell.blade.php');
 
-    // These are filament 3 classes with real styles in the compiled theme:
-    // fi-page-header-main-ctn carries the block padding, fi-page-main the gap
-    // between header and content. Do not replace them with hand-rolled
-    // utilities, the spacing stops matching the rest of the panel.
+    // Filament 4 styles its fi-page-* and fi-header-* classes in the compiled
+    // theme; filament 3 does not, and takes its look from the utilities in
+    // its own page and header views. So the shell carries both: the fi-*
+    // frame for 4 and a copy of filament 3's page markup for 3, whose grid is
+    // also what keeps a wide table from pushing the page under the sidebar.
     expect($shell)
         ->toContain('fi-page')
         ->toContain('fi-page-header-main-ctn')
@@ -140,7 +141,16 @@ it('renders every page through the shared shell', function () {
         ->toContain('fi-page-content')
         ->toContain('fi-header')
         ->toContain('fi-header-heading')
-        ->not->toContain('gap-y-8 py-8');
+        ->toContain('flex flex-col gap-y-8 py-8')
+        ->toContain('grid flex-1 auto-cols-fr gap-y-8');
+
+    // One root element and nothing around it. Livewire wraps a top-level @if
+    // in comment markers; the comment became the component's root, and after
+    // the first update the page stopped reacting to sorting and filters.
+    $root = trim((string) preg_replace('/@php.*?@endphp/s', '', $shell));
+
+    expect($root)->toStartWith('<div class="fi-page">')
+        ->and($root)->toEndWith('</div>');
 
     // The frame belongs to the shell alone. Pages used to repeat filament's
     // page dom by hand, which is private markup: it can change between
@@ -197,6 +207,7 @@ it('only uses tailwind utilities that filament itself ships', function () {
     $filament = '';
 
     foreach ([
+        __DIR__ . '/../../vendor/filament/filament/resources/views',
         __DIR__ . '/../../vendor/filament/support/resources/views',
         __DIR__ . '/../../vendor/filament/widgets/resources/views',
         __DIR__ . '/../../vendor/filament/tables/resources/views',
@@ -210,8 +221,20 @@ it('only uses tailwind utilities that filament itself ships', function () {
 
     $unknown = [];
 
+    // Markup between {{-- filament-3 --}} markers only renders on filament 3,
+    // and its utilities come from filament 3's views. With filament 4
+    // installed there is nothing to check them against, so they are left to
+    // the filament 3 jobs of the compatibility matrix.
+    $filament4 = \BlkDem\FilamentQueueMonitor\Support\Version::isFilament4();
+
     foreach (bladeFiles(__DIR__ . '/../../src/resources/views') as $view) {
-        preg_match_all('/class="([^"]*)"/', (string) file_get_contents($view), $matches);
+        $source = (string) file_get_contents($view);
+
+        if ($filament4) {
+            $source = (string) preg_replace('/\{\{-- filament-3 --\}\}.*?\{\{-- \/filament-3 --\}\}/s', '', $source);
+        }
+
+        preg_match_all('/class="([^"]*)"/', $source, $matches);
 
         foreach ($matches[1] as $attribute) {
             foreach (preg_split('/\s+/', trim($attribute)) ?: [] as $class) {

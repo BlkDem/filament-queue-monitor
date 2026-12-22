@@ -15,13 +15,12 @@
             :heading="Trans::get('queue_details.section_statistics')"
         >
             {{--
-                The stat cards carry filament's own fi-wi-stats-overview-stat-*
-                classes, which the compiled theme styles in full through its
-                design tokens, so nothing here depends on the host app's
-                tailwind build. The grid is inline for the same reason:
-                fi-wi-stats-overview-stats-ctn has no rule in the theme, and a
-                tailwind grid class would only work if the app scanned this
-                package, which it does not.
+                Filament 4 styles the fi-wi-stats-overview-stat-* classes in
+                its compiled theme; filament 3 styles its stat cards with the
+                utility classes listed next to them, copied here from its own
+                stat view so the cards look the same on both. The grid is
+                inline because the app's tailwind build does not scan this
+                package.
             --}}
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
                 @foreach ([
@@ -30,6 +29,23 @@
                     ['label' => 'stats.delayed', 'value' => $queueInfo->delayed ?? 0, 'description' => 'stats.description.scheduled_later'],
                     ['label' => 'stats.failed', 'value' => $queueInfo->failed ?? 0, 'description' => 'stats.description.failed_count'],
                 ] as $stat)
+                    @if (! \BlkDem\FilamentQueueMonitor\Support\Version::isFilament4())
+                    {{-- filament-3 --}}
+                    <div class="fi-wi-stats-overview-stat relative rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                        <div class="fi-wi-stats-overview-stat-label text-sm font-medium text-gray-500 dark:text-gray-400">
+                            {{ Trans::get($stat['label']) }}
+                        </div>
+
+                        <div class="fi-wi-stats-overview-stat-value mt-2 text-3xl font-semibold tracking-tight text-gray-950 dark:text-white">
+                            {{ $stat['value'] }}
+                        </div>
+
+                        <div class="fi-wi-stats-overview-stat-description mt-2 text-sm text-gray-500 dark:text-gray-400">
+                            {{ Trans::get($stat['description']) }}
+                        </div>
+                    </div>
+                    {{-- /filament-3 --}}
+                    @else
                     <div class="fi-wi-stats-overview-stat">
                         <div class="fi-wi-stats-overview-stat-label">
                             {{ Trans::get($stat['label']) }}
@@ -43,6 +59,7 @@
                             {{ Trans::get($stat['description']) }}
                         </div>
                     </div>
+                    @endif
                 @endforeach
             </div>
         </x-filament::section>

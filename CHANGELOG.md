@@ -7,6 +7,20 @@ see [RELEASING.md](RELEASING.md).
 
 ### Fixed
 
+- On Filament 3 every monitor page lost its layout: the heading came out as
+  plain text with no padding, and a wide table pushed the page under the
+  sidebar. Filament 3 styles its page and header with utility classes, not the
+  `fi-*` classes the shell relied on, which only Filament 4 styles. The shell
+  now repeats Filament 3's own page markup there, and the queue page's stat
+  cards carry Filament 3's stat utilities.
+- Sorting, filters and paging stopped working after the first interaction on
+  pages with a top-level Blade `@if` in their shell: Livewire's comment markers
+  became the component root. The shell keeps one root element.
+- The failed jobs list shows the error first, as its first line without the
+  file path, and hides the raw payload by default: the payload took the width
+  and pushed the error, the time and the actions off the screen. The job id is
+  shown once when it is the uuid.
+
 - A panel that declares its navigation groups as `NavigationGroup` objects
   threw a TypeError while building the sidebar: the plugin added its group as
   a string, and Filament sorts every group by the type of the first. The group
