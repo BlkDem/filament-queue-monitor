@@ -5,6 +5,15 @@ see [RELEASING.md](RELEASING.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- A panel that declares its navigation groups as `NavigationGroup` objects
+  threw a TypeError while building the sidebar: the plugin added its group as
+  a string, and Filament sorts every group by the type of the first. The group
+  is now added in `boot()`, after the host's own, as the same type as theirs,
+  and not at all if the host already declares one with the same label. That
+  also keeps it from going ahead of every group listed after `->plugins()`.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added

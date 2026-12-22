@@ -3,7 +3,9 @@
 namespace BlkDem\FilamentQueueMonitor\Filament;
 
 use Filament\Contracts\Plugin;
+use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
+use Illuminate\Support\Arr;
 use BlkDem\FilamentQueueMonitor\Filament\Pages\Dashboard;
 use BlkDem\FilamentQueueMonitor\Filament\Pages\FailedJobs\ListFailedJobs;
 use BlkDem\FilamentQueueMonitor\Filament\Pages\FailedJobs\ViewFailedJob;
@@ -51,15 +53,42 @@ class FilamentQueueMonitorPlugin implements Plugin
             JobBreakdownWidget::class,
         ]);
 
-        if ((bool) config('filament-queue-monitor.navigation.enabled', true)) {
-            $panel->navigationGroups([
-                Trans::navigationGroup(),
-            ]);
-        }
     }
 
+    /**
+     * The group is added once the host has configured the panel, not on
+     * register. Registered early it went ahead of every group the host lists
+     * after ->plugins(), and as a plain string it broke a host that declares
+     * its groups as NavigationGroup objects: Filament reads the first group to
+     * decide how to sort the rest and threw a TypeError on the string.
+     */
     public function boot(Panel $panel): void
     {
+        if (! (bool) config('filament-queue-monitor.navigation.enabled', true)) {
+            return;
+        }
+
+        $label = Trans::navigationGroup();
+        $groups = $panel->getNavigationGroups();
+
+        foreach ($groups as $key => $group) {
+            $existing = match (true) {
+                $group instanceof NavigationGroup => $group->getLabel(),
+                is_string($key) => $key,
+                default => $group,
+            };
+
+            // The host placed or styled the group itself: leave it alone.
+            if ($existing === $label) {
+                return;
+            }
+        }
+
+        $first = Arr::first($groups);
+
+        $panel->navigationGroups([
+            $first === null || $first instanceof NavigationGroup ? NavigationGroup::make($label) : $label,
+        ]);
     }
 
     public static function make(): static
