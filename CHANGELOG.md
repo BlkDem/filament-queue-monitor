@@ -5,6 +5,8 @@ see [RELEASING.md](RELEASING.md).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
 ### Added
 
 - `alerts.recipients` (`QUEUE_MONITOR_ALERTS_RECIPIENTS`): an invokable class
@@ -173,7 +175,8 @@ see [RELEASING.md](RELEASING.md).
 - Updating this library does not update the application's framework lock file.
   Resolve security updates in the consuming application as well.
 
-[Unreleased]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/BlkDem/filament-queue-monitor/compare/v0.1.1...v0.2.0
