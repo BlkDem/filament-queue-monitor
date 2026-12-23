@@ -122,6 +122,7 @@ return [
 | `QUEUE_MONITOR_ALERTS_ENABLED` | `false` | Check the queues every minute and report problems, see [Alerts](#alerts) |
 | `QUEUE_MONITOR_ALERTS_SCHEDULE` | `true` | Schedule `queue-monitor:check` every minute while alerts are enabled. Turn off to schedule it yourself. |
 | `QUEUE_MONITOR_ALERTS_MAIL_TO` | — | Comma-separated addresses for the alert mail. Empty sends no mail; the events still fire. |
+| `QUEUE_MONITOR_ALERTS_RECIPIENTS` | — | Class whose `__invoke()` returns more addresses, looked up at each check, see [Recipients from your app](#recipients-from-your-app) |
 | `QUEUE_MONITOR_ALERTS_COOLDOWN_MINUTES` | `30` | A problem that persists is announced again after this long |
 | `QUEUE_MONITOR_ALERTS_NOTIFY_RESOLVED` | `true` | Also mail when announced problems are over |
 | `QUEUE_MONITOR_ALERTS_MAX_WAIT_MINUTES` | `10` | How long the oldest ready job may wait for a worker. Empty or `0` is no limit. |
@@ -256,6 +257,34 @@ announced problem is over, a second mail says so.
 The mail is sent straight away rather than queued, since the queues are what
 it reports on. If it cannot be sent, the error is reported and the next check
 tries again. What was already announced is kept in the cache.
+
+### Recipients from your app
+
+When the addresses live in your database, such as the users holding a role,
+point `alerts.recipients` at an invokable class. It is resolved from the
+container at each check, so the list follows the data; its addresses are added
+to `mail_to` and duplicates are dropped. If it throws, the error is reported
+and `mail_to` is still used, so keep a fixed address there as a fallback.
+
+```php
+namespace App\Support;
+
+use App\Models\User;
+
+class QueueAlertRecipients
+{
+    public function __invoke(): iterable
+    {
+        return User::role('developer')->where('is_active', true)->pluck('email');
+    }
+}
+```
+
+```dotenv
+QUEUE_MONITOR_ALERTS_RECIPIENTS="App\Support\QueueAlertRecipients"
+```
+
+A class name rather than a closure keeps `config:cache` working.
 
 Per-queue limits can also be set in the published config, backlog included:
 
