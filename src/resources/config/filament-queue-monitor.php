@@ -83,6 +83,12 @@ return [
         // events are still fired.
         'mail_to' => env('QUEUE_MONITOR_ALERTS_MAIL_TO'),
 
+        // A class whose __invoke() returns more addresses (an iterable of
+        // strings), resolved from the container at each check: for example the
+        // users holding some role. They are added to mail_to. A class name is
+        // used rather than a closure so the config can still be cached.
+        'recipients' => env('QUEUE_MONITOR_ALERTS_RECIPIENTS'),
+
         // A problem that persists is announced again after this long.
         'cooldown_minutes' => env('QUEUE_MONITOR_ALERTS_COOLDOWN_MINUTES', 30),
 

@@ -5,6 +5,14 @@ see [RELEASING.md](RELEASING.md).
 
 ## [Unreleased]
 
+### Added
+
+- `alerts.recipients` (`QUEUE_MONITOR_ALERTS_RECIPIENTS`): an invokable class
+  that returns more alert addresses, looked up at each check, for recipients
+  kept in the application's database such as the users holding a role. They are
+  added to `mail_to`, duplicates dropped; if the class fails, the error is
+  reported and `mail_to` is still used.
+
 ## [0.3.0] - 2026-12-22
 
 ### Changed

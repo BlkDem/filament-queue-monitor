@@ -143,6 +143,10 @@ class CheckCommand extends Command
     }
 
     /**
+     * The fixed addresses from alerts.mail_to, plus those returned by the
+     * alerts.recipients class, de-duplicated. A recipients class that fails is
+     * reported and the fixed addresses are still used.
+     *
      * @return list<string>
      */
     protected function recipients(): array
@@ -153,10 +157,34 @@ class CheckCommand extends Command
             $to = explode(',', $to);
         }
 
-        return array_values(array_filter(
-            array_map(fn ($address): string => trim((string) $address), (array) $to),
-            fn (string $address): bool => $address !== '',
-        ));
+        $addresses = (array) $to;
+
+        $resolver = config('filament-queue-monitor.alerts.recipients');
+
+        if (is_string($resolver) && trim($resolver) !== '') {
+            try {
+                $found = app(trim($resolver))();
+
+                foreach (is_iterable($found) ? $found : [$found] as $address) {
+                    $addresses[] = $address;
+                }
+            } catch (\Throwable $e) {
+                report($e);
+                $this->components->error('Could not resolve the alert recipients: '.$e->getMessage());
+            }
+        }
+
+        $unique = [];
+
+        foreach ($addresses as $address) {
+            $address = trim((string) $address);
+
+            if ($address !== '') {
+                $unique[mb_strtolower($address)] ??= $address;
+            }
+        }
+
+        return array_values($unique);
     }
 
     /**

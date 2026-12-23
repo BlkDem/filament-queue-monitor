@@ -5,6 +5,8 @@ use BlkDem\FilamentQueueMonitor\QueueMonitor\Alerts\AlertThresholds;
 use BlkDem\FilamentQueueMonitor\QueueMonitor\Alerts\QueueAlert;
 use BlkDem\FilamentQueueMonitor\QueueMonitor\Events\QueueAlertsRaised;
 use BlkDem\FilamentQueueMonitor\QueueMonitor\Events\QueueAlertsResolved;
+use BlkDem\FilamentQueueMonitor\Tests\Fixtures\Alerts\FailingRecipients;
+use BlkDem\FilamentQueueMonitor\Tests\Fixtures\Alerts\StaticRecipients;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Carbon;
@@ -355,4 +357,62 @@ it('leaves scheduling to the app when asked to', function () {
         ->filter(fn ($event): bool => str_contains($event->command ?? '', 'queue-monitor:check'));
 
     expect($checks)->toBeEmpty();
+});
+
+function alertRoutes(): array
+{
+    $routes = [];
+
+    Notification::assertSentTo(
+        new AnonymousNotifiable(),
+        QueueAlertNotification::class,
+        function (QueueAlertNotification $notification, array $channels, AnonymousNotifiable $notifiable) use (&$routes): bool {
+            $routes[] = (array) $notifiable->routeNotificationFor('mail');
+
+            return true;
+        },
+    );
+
+    return $routes;
+}
+
+it('adds the addresses returned by the recipients class to mail_to', function () {
+    StaticRecipients::$addresses = collect(['dev@example.com', 'OPS@example.com', '', ' qa@example.com ']);
+    config()->set('filament-queue-monitor.alerts.recipients', StaticRecipients::class);
+
+    queueJob('emails', 15);
+    $this->artisan('queue-monitor:check')->assertSuccessful();
+
+    expect(alertRoutes()[0])->toBe(['ops@example.com', 'lead@example.com', 'dev@example.com', 'qa@example.com']);
+});
+
+it('mails only the recipients class when mail_to is empty', function () {
+    StaticRecipients::$addresses = ['dev@example.com'];
+    config()->set('filament-queue-monitor.alerts.mail_to', null);
+    config()->set('filament-queue-monitor.alerts.recipients', StaticRecipients::class);
+
+    queueJob('emails', 15);
+    $this->artisan('queue-monitor:check')->assertSuccessful();
+
+    expect(alertRoutes()[0])->toBe(['dev@example.com']);
+});
+
+it('sends no mail when neither mail_to nor the recipients class has an address', function () {
+    StaticRecipients::$addresses = [];
+    config()->set('filament-queue-monitor.alerts.mail_to', null);
+    config()->set('filament-queue-monitor.alerts.recipients', StaticRecipients::class);
+
+    queueJob('emails', 15);
+    $this->artisan('queue-monitor:check')->assertSuccessful();
+
+    Notification::assertNothingSent();
+});
+
+it('still mails mail_to when the recipients class fails', function () {
+    config()->set('filament-queue-monitor.alerts.recipients', FailingRecipients::class);
+
+    queueJob('emails', 15);
+    $this->artisan('queue-monitor:check')->assertSuccessful();
+
+    expect(alertRoutes()[0])->toBe(['ops@example.com', 'lead@example.com']);
 });
