@@ -281,10 +281,10 @@ class QueueAlertRecipients
 ```
 
 ```dotenv
-QUEUE_MONITOR_ALERTS_RECIPIENTS="App\Support\QueueAlertRecipients"
+QUEUE_MONITOR_ALERTS_RECIPIENTS='App\Support\QueueAlertRecipients'
 ```
 
-A class name rather than a closure keeps `config:cache` working.
+Use single quotes: inside double quotes phpdotenv reads `\S` as an escape sequence and rejects the whole `.env` file. A class name rather than a closure keeps `config:cache` working.
 
 Per-queue limits can also be set in the published config, backlog included:
 
